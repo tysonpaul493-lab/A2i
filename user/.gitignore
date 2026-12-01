@@ -1,0 +1,36 @@
+# General
+.DS_Store
+.idea/
+*.iml
+*.log
+.phpunit.result.cache
+
+# Prevent node_modules permanently
+node_modules/
+**/node_modules/
+node_modules
+*/node_modules
+
+# Backend
+backend/vendor/
+backend/node_modules/
+backend/.env
+backend/storage/logs/*.log
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+
+# Frontend
+frontend/.dart_tool/
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
+frontend/.packages
+frontend/.pub/
+frontend/build/
+flutter/
+frontend/android/key.properties
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example

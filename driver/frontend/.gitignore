@@ -1,0 +1,20 @@
+# Node modules
+node_modules/
+**/node_modules/
+node_modules
+
+# General
+.DS_Store
+.idea/
+*.iml
+*.log
+
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+flutter/
+

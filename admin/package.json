@@ -1,0 +1,16 @@
+{
+  "name": "a2i-admin-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A2I Emergency Ambulance Control Center & Admin Portal",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "node serve.js",
+    "start": "node serve.js",
+    "serve": "node serve.js",
+    "build": "node sync-build.js",
+    "build:frontend": "npm run build --workspace=frontend && node sync-build.js"
+  }
+}

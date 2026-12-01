@@ -1,0 +1,12 @@
+{
+  "name": "liferoute-driver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LifeRoute Ambulance Driver Web Application",
+  "scripts": {
+    "dev": "node serve.js",
+    "start": "node serve.js",
+    "serve": "node serve.js",
+    "build": "echo Precompiled Flutter Web distribution ready"
+  }
+}

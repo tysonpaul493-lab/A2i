@@ -1,0 +1,21 @@
+# Prevent node_modules permanently
+node_modules/
+**/node_modules/
+node_modules
+*/node_modules
+*.npm/
+.npm/
+
+vendor/
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+storage/*.key
+.phpunit.result.cache
+*.log
+.DS_Store
+.idea/
+.vscode/
