@@ -1,74 +1,40 @@
-# LifeRoute Driver — Ambulance Driver & Dispatch System
+# LifeRoute Driver — Ambulance Driver & Dispatch Application
 
-This repository contains the complete **Driver Application (Flutter Web & Mobile)** and the **Central Backend & Admin Command Center (Laravel 12 API, WebSockets & MySQL)**.
-
-```
-liferoute-driver/
-├── frontend/    # Cross-platform Flutter mobile & web application for Ambulance Drivers
-├── backend/     # Laravel 12 (PHP 8.2) REST API, Ratchet WebSocket Server & Central Admin
-├── vercel.json  # Vercel deployment configuration for Flutter Web
-└── package.json # Root build configuration for CI/CD deployment
-```
+Official Flutter application for Ambulance Pilots, Paramedics, and Emergency Responders.
 
 ---
 
-## 🌐 Deploying to Vercel (Driver Web App)
+## 🌐 Deploy to Vercel
 
-Vercel hosts the Flutter Web Driver app smoothly.
+This repository is optimized for one-click deployment on [Vercel](https://vercel.com):
 
-### How it builds on Vercel:
-When you connect this repository to Vercel, `vercel.json` automatically:
-1. Clones Flutter SDK (`stable`).
-2. Enables Flutter Web.
-3. Compiles the Driver web application: `cd frontend && flutter build web --release`.
-4. Deploys the output directory: `frontend/build/web`.
-5. Rewrites all routes to `index.html` for single-page routing.
-
-### Vercel Project Settings:
-- **Framework Preset**: `Other`
-- **Root Directory**: `./` (leave default)
-- **Build Command**: auto-configured by `vercel.json`
-- **Output Directory**: `frontend/build/web`
+1. **Import this repository** on Vercel.
+2. **Framework Preset**: `Other` (or leave default).
+3. **Build & Output Settings**:
+   - `vercel.json` automatically sets up the environment and executes the build.
+   - Output Directory: `build/web`
+4. Click **Deploy**.
 
 ---
 
-## 🚑 Central Backend & Admin Command Center
-
-> **Important**: Vercel only hosts static frontends and serverless functions. Persistent long-running services (**MySQL 3306**, **Laravel HTTP 8000**, and **WebSocket daemon 8080**) must run on a standard server, VPS, or cloud platform (e.g. Railway, Render, Fly.io, DigitalOcean, AWS EC2, or your local machine with ngrok/Cloudflare Tunnel).
-
-* **Admin Command Center**: `http://localhost:8000/admin`
-* **Admin Login**:
-  - Email: `admin@gmail.com`
-  - Password: `Admin@1234`
-
-### Running Backend Locally:
-```bash
-cd backend
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-
-# 1. Start WebSocket Daemon:
-php artisan websocket:serve --host=0.0.0.0 --port=8080
-
-# 2. Start HTTP API:
-php artisan serve --host=0.0.0.0 --port=8000
-```
-
----
-
-## 📱 Running Driver App Locally
+## 📱 Running Locally
 
 ### Web:
 ```bash
-cd frontend
 flutter pub get
 flutter run -d chrome
 ```
 
-### Android:
+### Mobile (Android):
 ```bash
-cd frontend
-flutter run -d <device_id> --dart-define=DEFAULT_LAN_HOST=<your_backend_ip>
+flutter run -d <device_id> --dart-define=DEFAULT_LAN_HOST=<your_server_ip>
 ```
+
+---
+
+## ⚙️ Connecting to Backend API
+
+On the Login screen:
+- Click **"Emergency Dispatch Server Settings"** at the bottom to configure your backend IP/hostname.
+- Or pass at build time: `--dart-define=DEFAULT_API_URL=https://your-api.com/api/v1`
+

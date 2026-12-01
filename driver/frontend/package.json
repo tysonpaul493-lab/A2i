@@ -1,9 +1,0 @@
-{
-  "name": "liferoute-driver-frontend",
-  "version": "1.0.0",
-  "private": true,
-  "description": "LifeRoute Driver Application Frontend",
-  "scripts": {
-    "build": "echo Precompiled Flutter Web distribution ready"
-  }
-}
