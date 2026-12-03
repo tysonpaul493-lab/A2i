@@ -28,12 +28,18 @@ class _HospitalFinderScreenState extends ConsumerState<HospitalFinderScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final booking = ref.read(bookingProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      var booking = ref.read(bookingProvider);
+      if (booking.currentLat == 0.0 && booking.currentLng == 0.0) {
+        await ref.read(bookingProvider.notifier).refreshLiveLocation();
+        if (!mounted) return;
+        booking = ref.read(bookingProvider);
+      }
       ref.read(hospitalProvider.notifier).fetchNearbyHospitals(
             lat: booking.currentLat,
             lng: booking.currentLng,
             category: widget.category,
+            clearCategory: widget.category == null,
           );
     });
   }
@@ -78,11 +84,23 @@ class _HospitalFinderScreenState extends ConsumerState<HospitalFinderScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => ref.read(hospitalProvider.notifier).fetchNearbyHospitals(
-                  lat: bookingState.currentLat,
-                  lng: bookingState.currentLng,
-                  category: widget.category,
-                ),
+            onPressed: () async {
+              var lat = bookingState.currentLat;
+              var lng = bookingState.currentLng;
+              if (lat == 0.0 && lng == 0.0) {
+                final loc = await ref.read(bookingProvider.notifier).refreshLiveLocation();
+                lat = loc.latitude;
+                lng = loc.longitude;
+              }
+              if (!mounted) return;
+              ref.read(hospitalProvider.notifier).fetchNearbyHospitals(
+                    lat: lat,
+                    lng: lng,
+                    category: widget.category,
+                    clearCategory: widget.category == null,
+                    forceRefresh: true,
+                  );
+            },
           ),
         ],
       ),
@@ -254,29 +272,50 @@ class _HospitalFinderScreenState extends ConsumerState<HospitalFinderScreen> {
                               const Icon(Icons.search_off_rounded, size: 48, color: AppColors.textMuted),
                               const SizedBox(height: 12),
                               Text(
-                                hospitalState.searchQuery.isNotEmpty
-                                    ? 'No hospitals matching "${hospitalState.searchQuery}"'
-                                    : 'No emergency centers found for selected filter',
+                                (userLat == 0.0 && userLng == 0.0)
+                                    ? 'Waiting for live GPS location'
+                                    : (hospitalState.searchQuery.isNotEmpty
+                                        ? 'No hospitals matching "${hospitalState.searchQuery}"'
+                                        : 'No emergency centers found for selected filter'),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 15),
                               ),
                               const SizedBox(height: 8),
-                              const Text(
-                                'Try clearing filters or search to view all nearby hospitals in your surroundings.',
+                              Text(
+                                (userLat == 0.0 && userLng == 0.0)
+                                    ? 'Enable device GPS and tap below to detect your location and load nearest hospitals.'
+                                    : 'Try clearing filters or search to view all nearby hospitals in your surroundings.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
-                                onPressed: () {
+                                onPressed: () async {
                                   _searchController.clear();
                                   ref.read(hospitalProvider.notifier).setSearchQuery('');
                                   ref.read(hospitalProvider.notifier).setFilter('All');
-                                  ref.read(hospitalProvider.notifier).setCategory(null);
-                                  ref.read(hospitalProvider.notifier).fetchNearbyHospitals();
+                                  var lat = ref.read(bookingProvider).currentLat;
+                                  var lng = ref.read(bookingProvider).currentLng;
+                                  if (lat == 0.0 && lng == 0.0) {
+                                    final loc = await ref.read(bookingProvider.notifier).refreshLiveLocation();
+                                    lat = loc.latitude;
+                                    lng = loc.longitude;
+                                  }
+                                  if (!mounted) return;
+                                  ref.read(hospitalProvider.notifier).fetchNearbyHospitals(
+                                        lat: lat,
+                                        lng: lng,
+                                        clearCategory: true,
+                                        forceRefresh: true,
+                                      );
                                 },
                                 icon: const Icon(Icons.refresh_rounded, size: 16, color: Colors.white),
-                                label: const Text('Show All Nearest Hospitals', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                label: Text(
+                                  (userLat == 0.0 && userLng == 0.0)
+                                      ? 'Detect GPS & Find Hospitals'
+                                      : 'Show All Nearest Hospitals',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primaryRed,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

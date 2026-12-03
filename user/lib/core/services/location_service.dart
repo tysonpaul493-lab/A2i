@@ -25,6 +25,24 @@ class LocationResult {
   });
 }
 
+class PositionAcquisitionResult {
+  final Position? position;
+  final bool permissionGranted;
+  final bool serviceEnabled;
+  final String? errorMessage;
+  final String? fallbackShortAddress;
+  final String? fallbackFullAddress;
+
+  const PositionAcquisitionResult({
+    this.position,
+    this.permissionGranted = true,
+    this.serviceEnabled = true,
+    this.errorMessage,
+    this.fallbackShortAddress,
+    this.fallbackFullAddress,
+  });
+}
+
 class LocationService {
   static final Dio _dio = Dio(
     BaseOptions(
@@ -37,129 +55,157 @@ class LocationService {
     ),
   );
 
-  /// Continuous High-Accuracy Live Position Stream
+  /// Continuous Live Position Stream (Fused high accuracy for reliable indoor + outdoor updates)
   static Stream<Position> getPositionStream() {
     return Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.best,
-        distanceFilter: 3, // Emits position updates when device moves 3 meters
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 5,
       ),
     );
   }
 
-  /// Request GPS permission and fetch exact current device position
-  static Future<LocationResult> getCurrentLocation({bool forceHighAccuracy = true}) async {
-    bool serviceEnabled;
-    LocationPermission permission;
+  static bool _isUsablePosition(Position? pos) =>
+      pos != null &&
+      pos.latitude.isFinite &&
+      pos.longitude.isFinite &&
+      (pos.latitude != 0.0 || pos.longitude != 0.0);
 
+  /// Fast GPS/Network coordinate acquisition without blocking on reverse geocoding.
+  static Future<PositionAcquisitionResult> acquirePosition({
+    bool forceHighAccuracy = true,
+  }) async {
     try {
-      // 1. Check if GPS hardware service is enabled
-      serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        return LocationResult(
-          latitude: 0.0,
-          longitude: 0.0,
-          address: 'GPS Disabled • Tap to enable',
-          isAccurate: false,
+        return const PositionAcquisitionResult(
           serviceEnabled: false,
           permissionGranted: false,
-          errorMessage: 'Device Location (GPS) is disabled. Please enable it in Settings.',
+          fallbackShortAddress: 'GPS Disabled • Tap to enable',
+          errorMessage:
+              'Device Location (GPS) is disabled. Please enable it in Settings.',
         );
       }
 
-      // 2. Check and request location permissions
-      permission = await Geolocator.checkPermission();
+      var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          return LocationResult(
-            latitude: 0.0,
-            longitude: 0.0,
-            address: 'Location Permission Denied',
-            isAccurate: false,
+          return const PositionAcquisitionResult(
             permissionGranted: false,
+            fallbackShortAddress: 'Location Permission Denied',
             errorMessage: 'Location permission was denied. Tap to allow.',
           );
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        return LocationResult(
-          latitude: 0.0,
-          longitude: 0.0,
-          address: 'Location Permission Blocked',
-          isAccurate: false,
+        return const PositionAcquisitionResult(
           permissionGranted: false,
-          errorMessage: 'Location permission permanently denied. Open App Settings to enable.',
+          fallbackShortAddress: 'Location Permission Blocked',
+          errorMessage:
+              'Location permission permanently denied. Open App Settings to enable.',
         );
       }
 
-      // 3. Acquire live GPS coordinates: Check last known position first for instantaneous response
-      Position? position;
+      Position? lastKnown;
       try {
-        position = await Geolocator.getLastKnownPosition();
+        final cached = await Geolocator.getLastKnownPosition();
+        if (_isUsablePosition(cached)) {
+          lastKnown = cached;
+        }
       } catch (_) {}
 
-      // Try acquiring fresh high-accuracy position (up to 8s), falling back to medium accuracy (4s)
+      Position? position;
       try {
         final fresh = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
+          locationSettings: LocationSettings(
+            accuracy:
+                forceHighAccuracy ? LocationAccuracy.high : LocationAccuracy.medium,
           ),
-        ).timeout(const Duration(seconds: 8));
-        position = fresh;
+        ).timeout(Duration(seconds: forceHighAccuracy ? 8 : 5));
+        if (_isUsablePosition(fresh)) {
+          position = fresh;
+        }
       } catch (posError) {
-        debugPrint('⚠️ High-accuracy GPS timed out ($posError), attempting medium accuracy...');
+        debugPrint('⚠️ Primary GPS timed out ($posError), trying network/low accuracy...');
         try {
-          final fallback = await Geolocator.getCurrentPosition(
+          final lowFix = await Geolocator.getCurrentPosition(
             locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
+              accuracy: LocationAccuracy.low,
             ),
           ).timeout(const Duration(seconds: 4));
-          position = fallback;
-        } catch (_) {
-          if (position == null) {
-            try {
-              position = await Geolocator.getLastKnownPosition();
-            } catch (_) {}
+          if (_isUsablePosition(lowFix)) {
+            position = lowFix;
           }
-        }
+        } catch (_) {}
       }
 
       if (position == null) {
-        return LocationResult(
-          latitude: 0.0,
-          longitude: 0.0,
-          address: 'Detecting Live GPS Location...',
-          fullAddress: 'Acquiring high-accuracy satellite fix for live emergency dispatch...',
-          isAccurate: false,
+        try {
+          final streamFix = await getPositionStream()
+              .where(_isUsablePosition)
+              .first
+              .timeout(const Duration(seconds: 4));
+          position = streamFix;
+        } catch (_) {}
+      }
+
+      position ??= lastKnown;
+
+      if (!_isUsablePosition(position)) {
+        return const PositionAcquisitionResult(
+          fallbackShortAddress: 'Detecting Live GPS Location...',
+          fallbackFullAddress:
+              'Acquiring high-accuracy satellite fix for live emergency dispatch...',
           errorMessage: 'Acquiring GPS fix... Tap Live GPS to retry.',
         );
       }
 
-      // 4. Reverse Geocode exact coordinates via fast photon/OSM
-      final addressInfo = await reverseGeocode(position.latitude, position.longitude);
-
-      return LocationResult(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        address: addressInfo['shortAddress'] ?? 'Live Location (${position.latitude.toStringAsFixed(3)}, ${position.longitude.toStringAsFixed(3)})',
-        fullAddress: addressInfo['fullAddress'] ?? addressInfo['shortAddress'] ?? 'Live Coordinates: ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}',
-        isAccurate: true,
+      return PositionAcquisitionResult(
+        position: position,
         permissionGranted: true,
         serviceEnabled: true,
       );
     } catch (e) {
-      debugPrint('Error getting location: $e');
-      return LocationResult(
-        latitude: 0.0,
-        longitude: 0.0,
-        address: 'Live Location Unavailable',
-        fullAddress: 'Unable to detect live GPS fix. Tap Live GPS to retry.',
-        isAccurate: false,
+      debugPrint('Error acquiring position: $e');
+      return PositionAcquisitionResult(
+        fallbackShortAddress: 'Live Location Unavailable',
+        fallbackFullAddress:
+            'Unable to detect live GPS fix. Tap Live GPS to retry.',
         errorMessage: e.toString(),
       );
     }
+  }
+
+  /// Request GPS permission and fetch exact current device position with address
+  static Future<LocationResult> getCurrentLocation({bool forceHighAccuracy = true}) async {
+    final acquired = await acquirePosition(forceHighAccuracy: forceHighAccuracy);
+    final position = acquired.position;
+    if (position == null) {
+      return LocationResult(
+        latitude: 0.0,
+        longitude: 0.0,
+        address: acquired.fallbackShortAddress ?? 'Live Location Unavailable',
+        fullAddress: acquired.fallbackFullAddress,
+        isAccurate: false,
+        permissionGranted: acquired.permissionGranted,
+        serviceEnabled: acquired.serviceEnabled,
+        errorMessage: acquired.errorMessage,
+      );
+    }
+
+    final addressInfo = await reverseGeocode(position.latitude, position.longitude);
+
+    return LocationResult(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      address: addressInfo['shortAddress'] ?? 'Live Location (${position.latitude.toStringAsFixed(3)}, ${position.longitude.toStringAsFixed(3)})',
+      fullAddress: addressInfo['fullAddress'] ?? addressInfo['shortAddress'] ?? 'Live Coordinates: ${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}',
+      isAccurate: true,
+      permissionGranted: true,
+      serviceEnabled: true,
+    );
   }
 
   /// Reverse geocode coordinates using genuine map providers without fabricated addresses
@@ -208,7 +254,7 @@ class LocationService {
                 .where((e) => e != null && e.trim().isNotEmpty)
                 .toList();
             final fullParts = [
-              if (doorNumber != null) doorNumber,
+              ?doorNumber,
               if (colony != null && colony.trim().isNotEmpty) colony,
               if (street != null && street.trim().isNotEmpty && street != colony) street,
               if (district != null && district.trim().isNotEmpty) district,
@@ -273,7 +319,7 @@ class LocationService {
               .where((e) => e != null && e.toString().trim().isNotEmpty)
               .toList();
           final fullParts = [
-            if (doorNumber != null) doorNumber,
+            ?doorNumber,
             if (colony != null) colony.toString(),
             if (road != null && road != colony) road.toString(),
             if (district != null) district.toString(),

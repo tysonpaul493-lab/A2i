@@ -147,9 +147,18 @@ class _CustomMapWidgetState extends State<CustomMapWidget> {
       return;
     }
 
+    final wasCenterValid = _isValidLatLng(oldWidget.center);
+    final isCenterValid = _isValidLatLng(widget.center);
+    if (!wasCenterValid && isCenterValid) {
+      try {
+        _effectiveMapController.move(widget.center, widget.zoom);
+      } catch (_) {}
+      return;
+    }
+
     final latDelta = (widget.center.latitude - oldWidget.center.latitude).abs();
     final lngDelta = (widget.center.longitude - oldWidget.center.longitude).abs();
-    if (latDelta > 0.0002 || lngDelta > 0.0002) {
+    if (isCenterValid && (latDelta > 0.0002 || lngDelta > 0.0002)) {
       try {
         final camera = _effectiveMapController.camera;
         _effectiveMapController.move(widget.center, camera.zoom);
@@ -247,8 +256,10 @@ class _CustomMapWidgetState extends State<CustomMapWidget> {
         FlutterMap(
           mapController: _effectiveMapController,
           options: MapOptions(
-            initialCenter: widget.center,
-            initialZoom: widget.zoom,
+            initialCenter: _isValidLatLng(widget.center)
+                ? widget.center
+                : const LatLng(11.1271, 78.6569),
+            initialZoom: _isValidLatLng(widget.center) ? widget.zoom : 6.8,
             minZoom: 3.5,
             maxZoom: 19.5,
             onMapReady: () {

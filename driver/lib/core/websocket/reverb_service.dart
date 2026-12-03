@@ -27,8 +27,7 @@ class ReverbService {
   final _chatMessageController = StreamController<Map<String, dynamic>>.broadcast();
   final _connectionStateController = StreamController<bool>.broadcast();
 
-  ReverbService({Future<String?> Function()? tokenReader})
-      : _tokenReader = tokenReader;
+  ReverbService({this._tokenReader});
 
   // Stream getters
   Stream<Map<String, dynamic>> get onBookingRequest => _bookingRequestController.stream;

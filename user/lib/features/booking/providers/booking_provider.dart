@@ -153,63 +153,85 @@ class BookingNotifier extends StateNotifier<BookingState> {
     } catch (_) {}
   }
 
-  Future<void> _initLocation() async {
-    // 1. Immediately check last known position for instant zero-lag live coordinate fix
-    try {
-      final cachedPos = await Geolocator.getLastKnownPosition();
-      if (cachedPos != null) {
-        final addressInfo = await LocationService.reverseGeocode(
-          cachedPos.latitude,
-          cachedPos.longitude,
-        );
-        state = state.copyWith(
-          currentLat: cachedPos.latitude,
-          currentLng: cachedPos.longitude,
-          currentAddress: addressInfo['shortAddress'] ?? state.currentAddress,
-          currentFullAddress:
-              addressInfo['fullAddress'] ?? state.currentFullAddress,
-        );
-      }
-    } catch (e) {
-      debugPrint('Error getting cached position: $e');
-    }
+  double? _lastGeocodedLat;
+  double? _lastGeocodedLng;
+  DateTime? _lastGeocodedAt;
 
-    // 2. Fetch fresh high-accuracy GPS fix
-    final loc = await LocationService.getCurrentLocation(
-      forceHighAccuracy: true,
-    );
-    if (loc.isAccurate) {
-      state = state.copyWith(
-        currentLat: loc.latitude,
-        currentLng: loc.longitude,
-        currentAddress: loc.address,
-        currentFullAddress: loc.fullAddress ?? loc.address,
+  bool _isValidCoord(double lat, double lng) =>
+      lat.isFinite && lng.isFinite && (lat != 0.0 || lng != 0.0);
+
+  Future<void> _updateAddressForCoords(
+    double lat,
+    double lng, {
+    bool forceGeocode = false,
+  }) async {
+    if (!_isValidCoord(lat, lng)) return;
+
+    final now = DateTime.now();
+    final hasAddress = state.currentAddress.isNotEmpty &&
+        state.currentAddress != AppConstants.defaultLocationName &&
+        !state.currentAddress.startsWith('GPS (');
+    if (!forceGeocode &&
+        hasAddress &&
+        _lastGeocodedLat != null &&
+        _lastGeocodedLng != null &&
+        _lastGeocodedAt != null) {
+      final movedKm = LocationService.calculateDistanceKm(
+        _lastGeocodedLat!,
+        _lastGeocodedLng!,
+        lat,
+        lng,
       );
+      if (movedKm < 0.06 && now.difference(_lastGeocodedAt!).inSeconds < 15) {
+        return;
+      }
     }
 
-    // 3. Subscribe to continuous live GPS updates
-    _positionStreamSub?.cancel();
+    _lastGeocodedLat = lat;
+    _lastGeocodedLng = lng;
+    _lastGeocodedAt = now;
+
+    final addressInfo = await LocationService.reverseGeocode(lat, lng);
+    if (!mounted) return;
+
+    // Avoid overwriting address if coordinates shifted far while reverse geocode was in flight
+    if (_isValidCoord(state.currentLat, state.currentLng)) {
+      final driftKm = LocationService.calculateDistanceKm(
+        state.currentLat,
+        state.currentLng,
+        lat,
+        lng,
+      );
+      if (driftKm > 0.5) return;
+    }
+
+    state = state.copyWith(
+      currentAddress:
+          addressInfo['shortAddress'] ??
+          'Live Location (${lat.toStringAsFixed(3)}, ${lng.toStringAsFixed(3)})',
+      currentFullAddress:
+          addressInfo['fullAddress'] ??
+          addressInfo['shortAddress'] ??
+          'Live Coordinates: ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+    );
+  }
+
+  void _ensurePositionStreamStarted() {
+    if (_positionStreamSub != null) return;
     try {
       _positionStreamSub = LocationService.getPositionStream().listen(
-        (pos) async {
-          final addressMap = await LocationService.reverseGeocode(
-            pos.latitude,
-            pos.longitude,
-          );
+        (pos) {
+          if (!_isValidCoord(pos.latitude, pos.longitude)) return;
           state = state.copyWith(
             currentLat: pos.latitude,
             currentLng: pos.longitude,
-            currentAddress:
-                addressMap['shortAddress'] ??
-                'Live Location (${pos.latitude.toStringAsFixed(3)}, ${pos.longitude.toStringAsFixed(3)})',
-            currentFullAddress:
-                addressMap['fullAddress'] ??
-                addressMap['shortAddress'] ??
-                'GPS: ${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}',
           );
+          unawaited(_updateAddressForCoords(pos.latitude, pos.longitude));
         },
         onError: (err) {
           debugPrint('Live position stream error: $err');
+          _positionStreamSub?.cancel();
+          _positionStreamSub = null;
         },
       );
     } catch (e) {
@@ -217,37 +239,57 @@ class BookingNotifier extends StateNotifier<BookingState> {
     }
   }
 
-  /// Explicitly re-acquire live GPS position and update state
+  Future<void> _initLocation() async {
+    await refreshLiveLocation();
+  }
+
+  /// Explicitly re-acquire live GPS position and update state immediately
   Future<LocationResult> refreshLiveLocation() async {
+    // 1. Immediately publish last known coordinates so map & hospitals respond without delay
     try {
       final cachedPos = await Geolocator.getLastKnownPosition();
-      if (cachedPos != null) {
-        final addressInfo = await LocationService.reverseGeocode(
-          cachedPos.latitude,
-          cachedPos.longitude,
-        );
+      if (cachedPos != null && _isValidCoord(cachedPos.latitude, cachedPos.longitude)) {
         state = state.copyWith(
           currentLat: cachedPos.latitude,
           currentLng: cachedPos.longitude,
-          currentAddress: addressInfo['shortAddress'] ?? state.currentAddress,
-          currentFullAddress:
-              addressInfo['fullAddress'] ?? state.currentFullAddress,
         );
+        unawaited(_updateAddressForCoords(cachedPos.latitude, cachedPos.longitude));
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Error getting cached position: $e');
+    }
 
-    final loc = await LocationService.getCurrentLocation(
-      forceHighAccuracy: true,
-    );
-    if (loc.isAccurate) {
+    // 2. Acquire fresh GPS/network position immediately without waiting on reverse geocode
+    final acquired = await LocationService.acquirePosition(forceHighAccuracy: true);
+    final pos = acquired.position;
+    if (pos != null && _isValidCoord(pos.latitude, pos.longitude)) {
       state = state.copyWith(
-        currentLat: loc.latitude,
-        currentLng: loc.longitude,
-        currentAddress: loc.address,
-        currentFullAddress: loc.fullAddress ?? loc.address,
+        currentLat: pos.latitude,
+        currentLng: pos.longitude,
+      );
+      _ensurePositionStreamStarted();
+      await _updateAddressForCoords(pos.latitude, pos.longitude, forceGeocode: true);
+      return LocationResult(
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        address: state.currentAddress,
+        fullAddress: state.currentFullAddress,
+        isAccurate: true,
+        permissionGranted: true,
+        serviceEnabled: true,
       );
     }
-    return loc;
+
+    return LocationResult(
+      latitude: 0.0,
+      longitude: 0.0,
+      address: acquired.fallbackShortAddress ?? 'Live Location Unavailable',
+      fullAddress: acquired.fallbackFullAddress,
+      isAccurate: false,
+      permissionGranted: acquired.permissionGranted,
+      serviceEnabled: acquired.serviceEnabled,
+      errorMessage: acquired.errorMessage,
+    );
   }
 
   void updateLocationManually({

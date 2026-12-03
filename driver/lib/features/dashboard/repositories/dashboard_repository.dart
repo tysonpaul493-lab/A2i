@@ -50,8 +50,8 @@ class DashboardRepository {
       ApiConstants.toggleOnlineStatus,
       data: {
         'is_online': online,
-        if (validLat != null) 'latitude': validLat,
-        if (validLng != null) 'longitude': validLng,
+        'latitude': ?validLat,
+        'longitude': ?validLng,
       },
     );
 

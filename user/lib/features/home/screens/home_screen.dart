@@ -45,6 +45,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     // Automatically track user's real live GPS on startup
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final b = ref.read(bookingProvider);
+      if (b.currentLat != 0.0 || b.currentLng != 0.0) {
+        ref.read(hospitalProvider.notifier).fetchNearbyHospitals(
+              lat: b.currentLat,
+              lng: b.currentLng,
+              clearCategory: true,
+            );
+      }
       _trackLiveLocation(showToast: false);
     });
   }
@@ -190,17 +198,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       if (next.currentLat == 0.0 && next.currentLng == 0.0) return;
       final latDiff = previous == null ? 1.0 : (previous.currentLat - next.currentLat).abs();
       final lngDiff = previous == null ? 1.0 : (previous.currentLng - next.currentLng).abs();
-      if (previous == null || latDiff > 0.0003 || lngDiff > 0.0003) {
-        if (selectedHospital == null && (previous == null || (previous.currentLat == 0.0 && previous.currentLng == 0.0))) {
-          _safeMoveMap(LatLng(next.currentLat, next.currentLng));
+      final wasUnset = previous == null || (previous.currentLat == 0.0 && previous.currentLng == 0.0);
+      if (wasUnset || latDiff > 0.0003 || lngDiff > 0.0003) {
+        if (selectedHospital == null && (wasUnset || latDiff > 0.001 || lngDiff > 0.001)) {
+          _safeMoveMap(
+            LatLng(next.currentLat, next.currentLng),
+            wasUnset ? 16.0 : null,
+          );
         } else if (selectedHospital != null) {
           ref
               .read(hospitalProvider.notifier)
               .refreshRoadRoute(LatLng(next.currentLat, next.currentLng));
         }
-        ref
-            .read(hospitalProvider.notifier)
-            .fetchNearbyHospitals(lat: next.currentLat, lng: next.currentLng);
+        if (hospitalState.hospitals.isEmpty || latDiff > 0.004 || lngDiff > 0.004) {
+          ref
+              .read(hospitalProvider.notifier)
+              .fetchNearbyHospitals(lat: next.currentLat, lng: next.currentLng);
+        }
       }
     });
 
@@ -553,9 +567,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                     ),
                                   ],
                                 ),
-                              ] else if (hospitalState
-                                  .filteredHospitals
-                                  .isNotEmpty) ...[
+                              ] else ...[
                                 const SizedBox(height: 8),
                                 const Divider(
                                   height: 1,
@@ -563,13 +575,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                 ),
                                 const SizedBox(height: 8),
                                 InkWell(
-                                  onTap: () {
-                                    final b = ref.read(bookingProvider);
+                                  onTap: () async {
+                                    var lat = ref.read(bookingProvider).currentLat;
+                                    var lng = ref.read(bookingProvider).currentLng;
+                                    if (lat == 0.0 && lng == 0.0) {
+                                      final loc = await ref
+                                          .read(bookingProvider.notifier)
+                                          .refreshLiveLocation();
+                                      if (!context.mounted) return;
+                                      lat = loc.latitude;
+                                      lng = loc.longitude;
+                                    }
                                     ref
                                         .read(hospitalProvider.notifier)
                                         .fetchNearbyHospitals(
-                                          lat: b.currentLat,
-                                          lng: b.currentLng,
+                                          lat: lat,
+                                          lng: lng,
+                                          clearCategory: true,
                                         );
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
@@ -592,33 +614,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                       Expanded(
                                         child: Builder(
                                           builder: (_) {
-                                            if (hospitalState.filteredHospitals.isEmpty) {
-                                              return const Text(
-                                                'Finding verified emergency centers in your surroundings...',
+                                            final nearestList =
+                                                hospitalState.filteredHospitals;
+                                            if (nearestList.isNotEmpty) {
+                                              final h = nearestList.first;
+                                              final liveKm = (userLat != 0.0 ||
+                                                      userLng != 0.0)
+                                                  ? LocationService
+                                                      .calculateDrivingDistanceKm(
+                                                        userLat,
+                                                        userLng,
+                                                        h.lat,
+                                                        h.lng,
+                                                      )
+                                                  : h.distanceKm;
+                                              final liveEta = (liveKm * 2.4)
+                                                  .ceil()
+                                                  .clamp(2, 60);
+                                              return Text(
+                                                '${AppLocalizations.tr('nearestHospital', locale)}${h.name} (${liveKm.toStringAsFixed(1)} km • $liveEta min)',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
+                                                style: const TextStyle(
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w700,
                                                   color: Color(0xFF1E40AF),
                                                 ),
                                               );
                                             }
-                                            final h = hospitalState
-                                                .filteredHospitals
-                                                .first;
-                                            final liveKm =
-                                                LocationService.calculateDrivingDistanceKm(
-                                                  bookingState.currentLat,
-                                                  bookingState.currentLng,
-                                                  h.lat,
-                                                  h.lng,
-                                                );
-                                            final liveEta = (liveKm * 2.4)
-                                                .ceil()
-                                                .clamp(2, 60);
+                                            if (hospitalState.isLoading ||
+                                                _isLocating ||
+                                                (userLat == 0.0 &&
+                                                    userLng == 0.0)) {
+                                              return Text(
+                                                locale == 'ta'
+                                                    ? 'அருகிலுள்ள மருத்துவமனைகள் தேடப்படுகிறது...'
+                                                    : 'Finding nearest emergency hospitals...',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF1E40AF),
+                                                ),
+                                              );
+                                            }
                                             return Text(
-                                              '${AppLocalizations.tr('nearestHospital', locale)}${h.name} (${liveKm.toStringAsFixed(1)} km • $liveEta min)',
+                                              locale == 'ta'
+                                                  ? 'அருகிலுள்ள மருத்துவமனைகளைப் பார்க்க தட்டவும்'
+                                                  : 'Tap to find nearest emergency hospitals',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
@@ -630,20 +674,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                           },
                                         ),
                                       ),
-                                      Text(
-                                        AppLocalizations.tr('change', locale),
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
+                                      if (hospitalState.isLoading &&
+                                          hospitalState
+                                              .filteredHospitals.isEmpty)
+                                        const SizedBox(
+                                          width: 12,
+                                          height: 12,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 1.8,
+                                            color: Color(0xFF2563EB),
+                                          ),
+                                        )
+                                      else ...[
+                                        Text(
+                                          hospitalState
+                                                  .filteredHospitals.isNotEmpty
+                                              ? AppLocalizations.tr(
+                                                  'change',
+                                                  locale,
+                                                )
+                                              : (locale == 'ta'
+                                                  ? 'தேடு'
+                                                  : 'Find'),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFF2563EB),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        const Icon(
+                                          Icons.arrow_forward_ios_rounded,
+                                          size: 10,
                                           color: Color(0xFF2563EB),
                                         ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      const Icon(
-                                        Icons.arrow_forward_ios_rounded,
-                                        size: 10,
-                                        color: Color(0xFF2563EB),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),

@@ -491,8 +491,82 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.byType(HomeScreen), findsOneWidget);
+        expect(find.textContaining('Finding nearest emergency hospitals'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '12. HomeScreen displays nearest hospital bar when hospitals load and ApiClient guards 0,0',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        FlutterSecureStorage.setMockInitialValues({});
+        final storage = await StorageService.init();
+        await storage.saveUser(
+          UserModel(
+            id: 'usr-9876501234',
+            name: 'Test Patient',
+            phone: '+91 9876501234',
+          ),
+        );
+        await storage.saveToken('tok-test');
+
+        final apiClient = ApiClient(storage);
+        expect(await apiClient.getNearbyHospitals(0.0, 0.0), isEmpty);
+
+        final fakeApi = _FakeHospitalApiClient(storage);
+        final hospitalNotifier = HospitalNotifier(fakeApi);
+        await hospitalNotifier.fetchNearbyHospitals(lat: 13.0827, lng: 80.2707);
+
+        expect(hospitalNotifier.state.hospitals, isNotEmpty);
+        expect(
+          hospitalNotifier.state.filteredHospitals.first.name,
+          'Rajiv Gandhi Government General Hospital',
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              storageServiceProvider.overrideWithValue(storage),
+              hospitalProvider.overrideWith((_) => hospitalNotifier),
+            ],
+            child: const MaterialApp(home: HomeScreen()),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          find.textContaining('Rajiv Gandhi Government General Hospital'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
   });
+}
+
+class _FakeHospitalApiClient extends ApiClient {
+  _FakeHospitalApiClient(super.storageService);
+
+  @override
+  Future<List<Map<String, dynamic>>> getNearbyHospitals(
+    double lat,
+    double lng, {
+    String? category,
+  }) async {
+    return [
+      {
+        'id': 'hosp-1',
+        'name': 'Rajiv Gandhi Government General Hospital',
+        'address': 'Park Town, Chennai',
+        'lat': 13.0816,
+        'lng': 80.2772,
+        'distance_km': 1.2,
+        'estimated_drive_time': '4 min',
+        'emergency_phone': '108',
+        'emergency_services': ['Emergency', 'Trauma', '24x7'],
+        'has_trauma_center': true,
+        'has_icu_bed': true,
+      },
+    ];
+  }
 }

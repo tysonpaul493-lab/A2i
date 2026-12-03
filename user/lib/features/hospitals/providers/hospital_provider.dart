@@ -158,11 +158,21 @@ class HospitalNotifier extends StateNotifier<HospitalState> {
   final ApiClient _apiClient;
   double? _lastLat;
   double? _lastLng;
+  double? _inFlightLat;
+  double? _inFlightLng;
+  String? _inFlightCategory;
+  bool _isFetching = false;
+  int _fetchSequence = 0;
 
   HospitalNotifier(this._apiClient) : super(HospitalState());
 
-  Future<void> fetchNearbyHospitals({double? lat, double? lng, String? category}) async {
-    state = state.copyWith(isLoading: true);
+  Future<void> fetchNearbyHospitals({
+    double? lat,
+    double? lng,
+    String? category,
+    bool clearCategory = false,
+    bool forceRefresh = false,
+  }) async {
     var targetLat = (lat != null && lat != 0.0)
         ? lat
         : (_lastLat != null && _lastLat != 0.0 ? _lastLat! : 0.0);
@@ -170,25 +180,98 @@ class HospitalNotifier extends StateNotifier<HospitalState> {
         ? lng
         : (_lastLng != null && _lastLng != 0.0 ? _lastLng! : 0.0);
 
-    // If coordinates are not yet set, acquire live device GPS instead of fake default coords
+    // If coordinates are not yet set, acquire live device position without blocking on geocode
     if (targetLat == 0.0 || targetLng == 0.0) {
       try {
-        final loc = await LocationService.getCurrentLocation(forceHighAccuracy: false);
-        if (loc.isAccurate && (loc.latitude != 0.0 || loc.longitude != 0.0)) {
-          targetLat = loc.latitude;
-          targetLng = loc.longitude;
+        final acquired = await LocationService.acquirePosition(
+          forceHighAccuracy: false,
+        );
+        final pos = acquired.position;
+        if (pos != null && (pos.latitude != 0.0 || pos.longitude != 0.0)) {
+          targetLat = pos.latitude;
+          targetLng = pos.longitude;
         }
       } catch (_) {}
     }
 
+    if (!mounted) return;
     if (targetLat == 0.0 && targetLng == 0.0) {
       state = state.copyWith(isLoading: false);
       return;
     }
 
+    final targetCategory = clearCategory ? null : (category ?? state.activeCategory);
+
+    // Avoid discarding an active fetch when GPS jitters slightly (< 500m)
+    if (!forceRefresh &&
+        _isFetching &&
+        _inFlightLat != null &&
+        _inFlightLng != null &&
+        _inFlightCategory == targetCategory) {
+      final flightDriftKm = LocationService.calculateDistanceKm(
+        _inFlightLat!,
+        _inFlightLng!,
+        targetLat,
+        targetLng,
+      );
+      if (flightDriftKm < 0.5) {
+        return;
+      }
+    }
+
+    // If hospitals are already loaded within 500m, recalculate distances locally instead of wiping/re-fetching
+    if (!forceRefresh &&
+        state.hospitals.isNotEmpty &&
+        _lastLat != null &&
+        _lastLng != null &&
+        state.activeCategory == targetCategory) {
+      final cachedDriftKm = LocationService.calculateDistanceKm(
+        _lastLat!,
+        _lastLng!,
+        targetLat,
+        targetLng,
+      );
+      if (cachedDriftKm < 0.5) {
+        final updated = state.hospitals.map((h) {
+          if (h.lat != 0.0 && h.lng != 0.0) {
+            final dist = LocationService.calculateDrivingDistanceKm(
+              targetLat,
+              targetLng,
+              h.lat,
+              h.lng,
+            );
+            final eta = (dist * 2.4).ceil().clamp(2, 60);
+            return h.copyWith(
+              distanceKm: double.parse(dist.toStringAsFixed(1)),
+              estimatedDriveTime: '$eta min',
+            );
+          }
+          return h;
+        }).toList();
+        state = state.copyWith(
+          hospitals: updated,
+          userLat: targetLat,
+          userLng: targetLng,
+          isLoading: false,
+        );
+        return;
+      }
+    }
+
+    final requestId = ++_fetchSequence;
+    _isFetching = true;
+    _inFlightLat = targetLat;
+    _inFlightLng = targetLng;
+    _inFlightCategory = targetCategory;
+
+    state = state.copyWith(
+      isLoading: true,
+      activeCategory: category,
+      clearCategory: clearCategory,
+    );
+
     _lastLat = targetLat;
     _lastLng = targetLng;
-    final targetCategory = category ?? state.activeCategory;
 
     try {
       final rawList = await _apiClient.getNearbyHospitals(
@@ -196,6 +279,8 @@ class HospitalNotifier extends StateNotifier<HospitalState> {
         targetLng,
         category: targetCategory,
       );
+      if (requestId != _fetchSequence || !mounted) return;
+
       final hospitals = rawList.map((e) {
         final h = HospitalModel.fromJson(e);
         if (targetLat != 0.0 && targetLng != 0.0 && h.lat != 0.0 && h.lng != 0.0) {
@@ -208,10 +293,12 @@ class HospitalNotifier extends StateNotifier<HospitalState> {
         }
         return h;
       }).toList();
+      _isFetching = false;
       state = state.copyWith(
         isLoading: false,
         hospitals: hospitals,
         activeCategory: targetCategory,
+        clearCategory: targetCategory == null,
         userLat: targetLat,
         userLng: targetLng,
       );
@@ -221,7 +308,10 @@ class HospitalNotifier extends StateNotifier<HospitalState> {
         refreshRoadRoute(LatLng(targetLat, targetLng));
       }
     } catch (e) {
-      state = state.copyWith(isLoading: false);
+      if (requestId == _fetchSequence && mounted) {
+        _isFetching = false;
+        state = state.copyWith(isLoading: false);
+      }
     }
   }
 
@@ -231,7 +321,12 @@ class HospitalNotifier extends StateNotifier<HospitalState> {
       clearCategory: category == null,
     );
     if (_lastLat != null && _lastLng != null) {
-      fetchNearbyHospitals(lat: _lastLat, lng: _lastLng, category: category);
+      fetchNearbyHospitals(
+        lat: _lastLat,
+        lng: _lastLng,
+        category: category,
+        clearCategory: category == null,
+      );
     }
   }
 

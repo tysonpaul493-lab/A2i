@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../constants/app_constants.dart';
+import '../services/location_service.dart';
 import '../services/storage_service.dart';
 
 class ApiClient {
@@ -12,6 +13,7 @@ class ApiClient {
   final StorageService _storageService;
   final void Function()? onHostSwitched;
   String _baseUrl = AppConstants.defaultBaseUrl;
+  DateTime? _lastBackendProbeFailedAt;
 
   ApiClient(this._storageService, {this.onHostSwitched}) {
     _dio = Dio(
@@ -233,8 +235,8 @@ class ApiClient {
         if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
         if (simNumber != null && simNumber.trim().isNotEmpty) 'sim_number': simNumber.trim(),
         if (simNumbers != null && simNumbers.isNotEmpty) 'sim_numbers': simNumbers,
-        if (hasSim != null) 'has_sim': hasSim,
-        if (hasPermission != null) 'has_permission': hasPermission,
+        'has_sim': ?hasSim,
+        'has_permission': ?hasPermission,
         if (carrier != null && carrier.trim().isNotEmpty) 'carrier': carrier.trim(),
       };
       final response = await _executeWithFailover(
@@ -403,39 +405,336 @@ class ApiClient {
     }
   }
 
-  /// Fetch Nearby Hospitals genuinely from LifeRoute backend database
+  /// Fetch Nearby Hospitals from LifeRoute backend, with fast direct OpenStreetMap Nominatim/Overpass fallback
   Future<List<Map<String, dynamic>>> getNearbyHospitals(
     double lat,
     double lng, {
     String? category,
   }) async {
-    try {
-      final response = await _executeWithFailover(
-        () => _dio.get(
-          '/hospitals/nearby',
-          queryParameters: {
-            'lat': lat,
-            'lng': lng,
-            if (category != null && category.isNotEmpty) 'specialty': category,
-          },
-        ),
-      );
+    if (lat == 0.0 && lng == 0.0) return [];
 
-      if (response.statusCode == 200 && response.data is Map) {
-        final data = response.data as Map;
-        final rawList = (data['data'] ?? data['hospitals']) as List?;
-        if (rawList != null && rawList.isNotEmpty) {
-          final list = rawList
-              .map((item) => Map<String, dynamic>.from(item as Map))
-              .toList();
-          return _filterAndSortHospitals(list, category);
+    final skipBackendBriefly = !AppConstants.hasCustomServerHost &&
+        AppConstants.configuredApiUrl.isEmpty &&
+        _lastBackendProbeFailedAt != null &&
+        DateTime.now().difference(_lastBackendProbeFailedAt!).inSeconds < 30;
+
+    if (!skipBackendBriefly) {
+      try {
+        final response = await _executeWithFailover(
+          () => _dio.get(
+            '/hospitals/nearby',
+            queryParameters: {
+              'lat': lat,
+              'lng': lng,
+              if (category != null && category.isNotEmpty) 'specialty': category,
+            },
+            options: Options(
+              sendTimeout: const Duration(seconds: 4),
+              receiveTimeout: const Duration(seconds: 10),
+            ),
+          ),
+        );
+
+        if (response.statusCode == 200 && response.data is Map) {
+          final data = response.data as Map;
+          final rawList = (data['data'] ?? data['hospitals']) as List?;
+          if (rawList != null && rawList.isNotEmpty) {
+            _lastBackendProbeFailedAt = null;
+            final list = rawList
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList();
+            return _filterAndSortHospitals(list, category);
+          }
         }
+      } catch (e) {
+        _lastBackendProbeFailedAt = DateTime.now();
+        debugPrint('⚠️ LifeRoute backend nearby hospitals error: $e');
       }
-    } catch (e) {
-      debugPrint('⚠️ LifeRoute backend nearby hospitals error: $e');
+    }
+
+    // Fallback: Query OpenStreetMap Nominatim (fast, reliable) then Overpass if needed
+    final osmList = await _fetchNearbyHospitalsFromOsm(lat, lng);
+    if (osmList.isNotEmpty) {
+      return _filterAndSortHospitals(osmList, category);
     }
 
     return [];
+  }
+
+  bool _isExcludedMedicalPlace(String name, String category, String type) {
+    final lower = name.trim().toLowerCase();
+    if (lower.isEmpty || lower == 'hospital' || lower == 'clinic') return true;
+    const excludedCategories = {'highway', 'building', 'boundary', 'place', 'landuse'};
+    if (excludedCategories.contains(category) &&
+        type != 'hospital' &&
+        !lower.contains('hospital')) {
+      return true;
+    }
+    const excludedTypes = {
+      'food_court',
+      'restaurant',
+      'cafe',
+      'bus_stop',
+      'pharmacy',
+      'chemist',
+      'veterinary',
+    };
+    if (excludedTypes.contains(type)) return true;
+    const excludedKeywords = [
+      'canteen',
+      'pharmacy',
+      'medicals',
+      'medical shop',
+      'veterinary',
+      'pet ',
+      'ayurveda',
+      'homeo',
+      'siddha',
+      'dental',
+      'optical',
+    ];
+    return excludedKeywords.any(lower.contains);
+  }
+
+  Map<String, dynamic>? _mapNominatimPlace(
+    dynamic raw,
+    double userLat,
+    double userLng,
+    Set<String> seenNames,
+  ) {
+    if (raw is! Map) return null;
+    final category = (raw['category'] ?? raw['class'] ?? '').toString().toLowerCase();
+    final type = (raw['type'] ?? '').toString().toLowerCase();
+    final displayName = (raw['display_name'] ?? '').toString();
+    final rawName = (raw['name'] ?? '').toString().trim();
+    final name = rawName.isNotEmpty
+        ? rawName
+        : displayName.split(',').first.trim();
+    if (_isExcludedMedicalPlace(name, category, type)) return null;
+
+    if (category.isNotEmpty &&
+        category != 'amenity' &&
+        category != 'healthcare' &&
+        type != 'hospital' &&
+        type != 'clinic' &&
+        !name.toLowerCase().contains('hospital')) {
+      return null;
+    }
+
+    final norm = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    if (norm.isEmpty || seenNames.contains(norm)) return null;
+
+    final hLat = double.tryParse((raw['lat'] ?? '').toString());
+    final hLng = double.tryParse((raw['lon'] ?? '').toString());
+    if (hLat == null || hLng == null || (hLat == 0.0 && hLng == 0.0)) {
+      return null;
+    }
+
+    final addrMap = raw['address'] is Map ? raw['address'] as Map : const {};
+    final addrParts = [
+      addrMap['road'] ?? addrMap['street'],
+      addrMap['suburb'] ?? addrMap['neighbourhood'] ?? addrMap['residential'],
+      addrMap['city'] ?? addrMap['town'] ?? addrMap['village'],
+      addrMap['state_district'] ?? addrMap['county'],
+      addrMap['state'],
+    ].where((v) => v != null && v.toString().trim().isNotEmpty).map((v) => v.toString().trim()).toList();
+    final address = addrParts.isNotEmpty
+        ? addrParts.join(', ')
+        : (displayName.isNotEmpty
+            ? displayName
+            : '${hLat.toStringAsFixed(4)}, ${hLng.toStringAsFixed(4)}');
+
+    final extratags = raw['extratags'] is Map ? raw['extratags'] as Map : const {};
+    final phone = (extratags['emergency:phone'] ??
+            extratags['phone'] ??
+            extratags['contact:phone'] ??
+            '')
+        .toString()
+        .trim();
+    final isEmergency = extratags['emergency']?.toString().toLowerCase() == 'yes';
+    final is24x7 = extratags['opening_hours']?.toString().toLowerCase() == '24/7';
+    final lower = name.toLowerCase();
+    final services = <String>[
+      if (isEmergency || lower.contains('emergency')) 'Emergency',
+      if (is24x7) '24x7',
+      if (lower.contains('trauma') || lower.contains('accident')) 'Trauma',
+      if (lower.contains('icu') || lower.contains('multi') || lower.contains('medical college')) 'ICU',
+    ];
+
+    final dist = LocationService.calculateDrivingDistanceKm(userLat, userLng, hLat, hLng);
+    if (dist > 45.0) return null;
+    final eta = (dist * 2.4).ceil().clamp(2, 120);
+
+    seenNames.add(norm);
+    return {
+      'id': 'osm-nom-${raw['place_id'] ?? raw['osm_id'] ?? seenNames.length}',
+      'name': name,
+      'address': address,
+      'lat': hLat,
+      'lng': hLng,
+      'distance_km': dist,
+      'estimated_drive_time': '$eta min',
+      'emergency_phone': phone,
+      'emergency_services': services.isNotEmpty ? services : const ['Emergency Care'],
+      'has_trauma_center': isEmergency || lower.contains('trauma') || lower.contains('casualty'),
+      'has_icu_bed': lower.contains('icu') || lower.contains('multi') || lower.contains('super'),
+    };
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchNearbyHospitalsFromOsm(
+    double lat,
+    double lng,
+  ) async {
+    final osmDio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 6),
+        receiveTimeout: const Duration(seconds: 8),
+        headers: {
+          'User-Agent': 'LifeRouteEmergency/1.0 (Android Ambulance App)',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+
+    final results = <Map<String, dynamic>>[];
+    final seenNames = <String>{};
+
+    try {
+      // 1. Primary: OpenStreetMap Nominatim bounded search (fast, reliable, real local hospitals)
+      final viewboxNear = '${(lng - 0.16).toStringAsFixed(4)},${(lat + 0.16).toStringAsFixed(4)},${(lng + 0.16).toStringAsFixed(4)},${(lat - 0.16).toStringAsFixed(4)}';
+      final viewboxGovt = '${(lng - 0.22).toStringAsFixed(4)},${(lat + 0.22).toStringAsFixed(4)},${(lng + 0.22).toStringAsFixed(4)},${(lat - 0.22).toStringAsFixed(4)}';
+
+      final nomResponses = await Future.wait<Response<dynamic>?>([
+        osmDio.get(
+          'https://nominatim.openstreetmap.org/search',
+          queryParameters: {
+            'q': 'hospital',
+            'format': 'jsonv2',
+            'viewbox': viewboxNear,
+            'bounded': '1',
+            'addressdetails': '1',
+            'extratags': '1',
+            'limit': '40',
+          },
+        ).then<Response<dynamic>?>((r) => r).catchError((_) => null),
+        osmDio.get(
+          'https://nominatim.openstreetmap.org/search',
+          queryParameters: {
+            'q': 'government hospital',
+            'format': 'jsonv2',
+            'viewbox': viewboxGovt,
+            'bounded': '1',
+            'addressdetails': '1',
+            'extratags': '1',
+            'limit': '15',
+          },
+        ).then<Response<dynamic>?>((r) => r).catchError((_) => null),
+      ]);
+
+      for (final res in nomResponses) {
+        if (res != null && res.statusCode == 200 && res.data is List) {
+          for (final item in (res.data as List)) {
+            final mapped = _mapNominatimPlace(item, lat, lng, seenNames);
+            if (mapped != null) {
+              results.add(mapped);
+            }
+          }
+        }
+      }
+
+      // 2. Secondary: Overpass API if Nominatim returned very few hospitals
+      if (results.length < 3) {
+        final query =
+            '[out:json][timeout:6];('
+            'node["amenity"="hospital"]["name"](around:15000,$lat,$lng);'
+            'way["amenity"="hospital"]["name"](around:15000,$lat,$lng);'
+            ');out center tags 35;';
+
+        const endpoints = [
+          'https://overpass-api.de/api/interpreter',
+          'https://overpass.kumi.systems/api/interpreter',
+        ];
+
+        for (final endpoint in endpoints) {
+          try {
+            final res = await osmDio.post(
+              endpoint,
+              data: {'data': query},
+              options: Options(contentType: Headers.formUrlEncodedContentType),
+            );
+            if (res.statusCode == 200 && res.data is Map) {
+              final elements = (res.data as Map)['elements'] as List?;
+              if (elements != null && elements.isNotEmpty) {
+                for (final rawEl in elements) {
+                  if (rawEl is! Map) continue;
+                  final tags = rawEl['tags'] is Map ? rawEl['tags'] as Map : const {};
+                  final name = (tags['name'] ?? tags['official_name'] ?? '').toString().trim();
+                  if (name.isEmpty) continue;
+                  final norm = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+                  if (seenNames.contains(norm)) continue;
+
+                  final center = rawEl['center'] is Map ? rawEl['center'] as Map : null;
+                  final hLat = (rawEl['lat'] as num?)?.toDouble() ??
+                      (center?['lat'] as num?)?.toDouble();
+                  final hLng = (rawEl['lon'] as num?)?.toDouble() ??
+                      (center?['lon'] as num?)?.toDouble();
+                  if (hLat == null || hLng == null || (hLat == 0.0 && hLng == 0.0)) {
+                    continue;
+                  }
+
+                  final addrParts = [
+                    tags['addr:housenumber'],
+                    tags['addr:street'],
+                    tags['addr:suburb'] ?? tags['addr:neighbourhood'],
+                    tags['addr:city'] ?? tags['addr:town'] ?? tags['addr:village'],
+                    tags['addr:district'],
+                    tags['addr:state'],
+                  ].where((v) => v != null && v.toString().trim().isNotEmpty).map((v) => v.toString().trim()).toList();
+                  final address = (tags['addr:full']?.toString().trim().isNotEmpty == true)
+                      ? tags['addr:full'].toString().trim()
+                      : (addrParts.isNotEmpty
+                          ? addrParts.join(', ')
+                          : '${hLat.toStringAsFixed(4)}, ${hLng.toStringAsFixed(4)}');
+
+                  final dist = LocationService.calculateDrivingDistanceKm(lat, lng, hLat, hLng);
+                  final eta = (dist * 2.4).ceil().clamp(2, 120);
+                  final lower = name.toLowerCase();
+                  final isEmergency = tags['emergency']?.toString().toLowerCase() == 'yes';
+                  final services = <String>[
+                    if (isEmergency) 'Emergency',
+                    if (tags['opening_hours']?.toString().toLowerCase() == '24/7') '24x7',
+                  ];
+
+                  seenNames.add(norm);
+                  results.add({
+                    'id': 'osm-${rawEl['type'] ?? 'node'}-${rawEl['id'] ?? results.length}',
+                    'name': name,
+                    'address': address,
+                    'lat': hLat,
+                    'lng': hLng,
+                    'distance_km': dist,
+                    'estimated_drive_time': '$eta min',
+                    'emergency_phone': (tags['emergency:phone'] ?? tags['phone'] ?? tags['contact:phone'] ?? '').toString(),
+                    'emergency_services': services.isNotEmpty ? services : const ['Emergency Care'],
+                    'has_trauma_center': isEmergency || lower.contains('trauma') || lower.contains('casualty'),
+                    'has_icu_bed': lower.contains('icu') || lower.contains('multi') || lower.contains('super'),
+                  });
+                }
+                if (results.isNotEmpty) break;
+              }
+            }
+          } catch (e) {
+            debugPrint('⚠️ Overpass fallback failed ($endpoint): $e');
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('⚠️ Client-side OSM hospital fallback error: $e');
+    } finally {
+      osmDio.close();
+    }
+
+    return results;
   }
 
   /// Fetch User Booking History from genuine backend database
