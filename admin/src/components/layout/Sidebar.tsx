@@ -27,14 +27,16 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside className="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 min-h-screen">
-      <div className="px-4 py-3.5 border-b border-slate-200 flex items-center gap-2.5">
-        <img src="/app_logo.png" alt="Logo" className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-2xs shrink-0" />
+      <div className="px-4 py-3.5 border-b border-slate-200 flex items-center gap-3">
+        <div className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs shrink-0 overflow-hidden p-0.5 flex items-center justify-center">
+          <img src="/app_logo.png" alt="ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Logo" className="w-full h-full object-contain rounded-full" />
+        </div>
         <div className="min-w-0">
-          <div className="text-[11px] font-bold text-slate-800 truncate">
+          <div className="text-[11px] font-bold text-slate-800 leading-snug">
             ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை
           </div>
-          <div className="text-[9px] font-bold text-sky-600 truncate">
-            தமிழ்நாடு அவசர ஊர்தி ஓட்டுநர் கன்சோல்
+          <div className="text-[10px] font-semibold text-sky-600 leading-snug mt-0.5">
+            தமிழ்நாடு அவசர ஊர்தி கட்டுப்பாட்டு மையம்
           </div>
         </div>
       </div>

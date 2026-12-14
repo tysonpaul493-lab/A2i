@@ -86,7 +86,7 @@ class _A2IDriverAppState extends ConsumerState<A2IDriverApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'A2I',
+      title: 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.daylightTheme,
       home: const SplashScreen(),

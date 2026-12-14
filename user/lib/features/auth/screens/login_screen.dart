@@ -319,12 +319,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               ),
               const SizedBox(height: 14),
 
-              Text(
-                isTamil
-                    ? 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை'
-                    : 'All India Tamil Annai Trust',
+              const Text(
+                'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
                   color: AppColors.textPrimary,

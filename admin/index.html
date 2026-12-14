@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/app_logo.png" />
+    <link rel="apple-touch-icon" href="/app_logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை - அவசர கட்டுப்பாட்டு மையம்</title>
     <!-- Leaflet CSS -->
@@ -10,7 +11,7 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Tamil:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- Tailwind CSS CDN Fallback Shield (Guarantees modern styling regardless of build/hosting environment) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -39,7 +40,7 @@
     <style>
       *, ::before, ::after { box-sizing: border-box; }
       html, body, #root {
-        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif !important;
+        font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif !important;
         background-color: #f8fafc;
         margin: 0;
         padding: 0;
@@ -53,9 +54,9 @@
           if (root) {
             root.innerHTML = '<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; font-family:sans-serif; background:#f8fafc;">' +
               '<div style="max-width:550px; background:#fff; border:2px solid #0d9488; border-radius:1.25rem; padding:2.5rem; box-shadow:0 10px 25px rgba(0,0,0,0.08); text-align:center;">' +
-              '<div style="font-size:3.5rem; margin-bottom:1rem;">🚑</div>' +
-              '<h2 style="font-size:1.5rem; font-weight:800; color:#0f172a; margin-bottom:0.5rem;">LifeRoute Admin Command Center</h2>' +
-              '<p style="font-size:0.9rem; color:#0d9488; font-weight:700; margin-bottom:1rem; text-transform:uppercase; letter-spacing:0.05em;">Hospital Emergency Portal</p>' +
+              '<img src="/app_logo.png" alt="ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Logo" style="width:76px; height:76px; border-radius:9999px; object-fit:cover; margin:0 auto 1rem; border:2px solid #0d9488; display:block;" />' +
+              '<h2 style="font-size:1.35rem; font-weight:800; color:#0f172a; margin-bottom:0.5rem;">ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை</h2>' +
+              '<p style="font-size:0.9rem; color:#0d9488; font-weight:700; margin-bottom:1rem; letter-spacing:0.02em;">தமிழ்நாடு அவசர ஊர்தி கட்டுப்பாட்டு மையம்</p>' +
               '<p style="font-size:0.875rem; color:#475569; line-height:1.6; margin-bottom:1.5rem;">To access live real-time GPS telemetry, WebSocket dispatch chimes, and MySQL database records, open the command center via the running local server:</p>' +
               '<a href="http://localhost:3001" style="display:inline-block; padding:0.875rem 1.75rem; background:#0d9488; color:#fff; text-decoration:none; font-weight:700; border-radius:0.75rem; font-size:0.95rem; box-shadow:0 4px 12px rgba(13,148,136,0.25);">Open http://localhost:3001</a>' +
               '<p style="font-size:0.75rem; color:#94a3b8; margin-top:1.5rem;">Server running on port 3001 with zero-dependency proxy to port 8000.</p>' +

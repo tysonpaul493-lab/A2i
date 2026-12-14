@@ -2,7 +2,7 @@ class AppLocalizations {
   static const Map<String, Map<String, String>> _localizedValues = {
     'en': {
       // Common
-      'appName': 'A2I',
+      'appName': 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
       'cancel': 'Cancel',
       'save': 'Save',
       'close': 'Close',
@@ -87,7 +87,7 @@ class AppLocalizations {
     },
     'ta': {
       // Common
-      'appName': 'லைஃப்ரூட் அவசர ஊர்தி',
+      'appName': 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
       'cancel': 'ரத்து செய்',
       'save': 'சேமி',
       'close': 'மூடு',
@@ -172,7 +172,7 @@ class AppLocalizations {
     },
     'hi': {
       // Common
-      'appName': 'लाइफरूट इमरजेंसी',
+      'appName': 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
       'cancel': 'रद्द करें',
       'save': 'सहेजें',
       'close': 'बंद करें',

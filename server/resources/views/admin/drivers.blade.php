@@ -6,12 +6,12 @@
 <div class="space-y-6">
 
     <!-- Header bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Paramedic Responders &amp; Drivers</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Licensing compliance, verification auditing, and live responder availability.</p>
+            <p class="text-xs text-slate-500 mt-1">Licensing compliance, verification auditing, and live responder availability.</p>
         </div>
-        <div class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200">
+        <div class="inline-flex items-center text-xs font-semibold px-3.5 py-2 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 whitespace-nowrap self-start sm:self-auto shrink-0">
             Total Responders: {{ $drivers->count() }} ({{ $drivers->where('is_online', true)->count() }} Online)
         </div>
     </div>
@@ -38,7 +38,7 @@
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="py-3 px-4 whitespace-nowrap">
                                 <div class="font-bold text-slate-900 text-sm">{{ $dr->name }}</div>
-                                <div class="text-[11px] text-slate-500">{{ $dr->email ?: 'paramedic@liferoute.org' }}</div>
+                                <div class="text-[11px] text-slate-500">{{ $dr->email ?: 'paramedic@a2itrust.org' }}</div>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
                                 {{ $dr->phone }}

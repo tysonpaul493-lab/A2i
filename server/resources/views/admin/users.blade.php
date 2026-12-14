@@ -5,12 +5,12 @@
 @section('content')
 <div class="space-y-6">
 
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Registered Citizens &amp; User Accounts</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Municipal citizen profiles stored in MySQL database for rapid 1-Tap emergency response.</p>
+            <p class="text-xs text-slate-500 mt-1">Municipal citizen profiles stored for rapid 1-Tap emergency response.</p>
         </div>
-        <div class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200">
+        <div class="inline-flex items-center text-xs font-semibold px-3.5 py-2 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 whitespace-nowrap self-start sm:self-auto shrink-0">
             Total Citizens: {{ $users->total() }}
         </div>
     </div>
@@ -38,7 +38,7 @@
                                 {{ $u->phone }}
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap text-slate-600">
-                                {{ $u->email ?: 'citizen@liferoute.in' }}
+                                {{ $u->email ?: 'citizen@a2itrust.org' }}
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">
                                 <span class="px-2 py-0.5 rounded font-bold text-xs bg-red-50 text-red-700 border border-red-200">

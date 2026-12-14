@@ -16,7 +16,7 @@ class DriverNotificationService {
   static const String _dispatchChannelDesc = 'High-priority notifications for incoming emergency dispatches';
 
   static const String _systemChannelId = 'system_alerts_channel';
-  static const String _systemChannelName = 'A2I System & Fleet Alerts';
+  static const String _systemChannelName = 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை System & Fleet Alerts';
   static const String _systemChannelDesc = 'Fleet status, shift updates, and system notifications';
 
   static const String _chatChannelId = 'patient_chat_channel';

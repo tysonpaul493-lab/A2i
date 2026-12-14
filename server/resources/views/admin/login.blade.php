@@ -3,25 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Central Command Login | LifeRoute Emergency Dispatch</title>
+    <link rel="icon" type="image/png" href="/app_logo.png" />
+    <link rel="icon" href="/favicon.ico" />
+    <title>Central Command Login | ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@500;600;700;800&display=swap');
+        body { font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif; }
     </style>
 </head>
-<body class="h-full bg-slate-50 text-slate-800 flex items-center justify-center p-4 antialiased">
+<body class="min-h-screen bg-slate-50 text-slate-800 flex items-center justify-center p-4 sm:p-6 antialiased">
 
-    <div class="w-full max-w-md">
+    <div class="w-full max-w-lg">
         <!-- Logo and System Header -->
-        <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-teal-600 text-white shadow-lg shadow-teal-600/30 mb-4">
-                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-                </svg>
+        <div class="text-center mb-7">
+            <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-slate-200 shadow-md mb-4 overflow-hidden p-1">
+                <img src="/app_logo.png" alt="ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Logo" class="w-full h-full object-contain rounded-full" />
             </div>
-            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">LifeRoute Command Center</h1>
-            <p class="text-sm text-slate-500 mt-1">Emergency Medical Dispatch &amp; Regional Fleet Control</p>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-snug">ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை</h1>
+            <p class="text-xs sm:text-sm font-bold text-sky-600 mt-1.5">தமிழ்நாடு அவசர ஊர்தி கட்டுப்பாட்டு மையம்</p>
         </div>
 
         <!-- Clinical White Card -->

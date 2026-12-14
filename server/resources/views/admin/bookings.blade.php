@@ -6,24 +6,24 @@
 <div class="space-y-6">
 
     <!-- Header & Filters -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2 border-b border-slate-200">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Emergency Trips &amp; Incident Records</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Comprehensive audit trail of all citizen bookings, paramedic dispatches, and hospital handovers.</p>
+            <p class="text-xs text-slate-500 mt-1">Comprehensive audit trail of all citizen bookings, paramedic dispatches, and hospital handovers.</p>
         </div>
 
         <!-- Filter Pills -->
-        <div class="flex items-center space-x-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-xs">
-            <a href="{{ route('admin.bookings', ['status' => 'all']) }}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $statusFilter === 'all' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+        <div class="inline-flex flex-wrap items-center gap-1.5 bg-white border border-slate-200 p-1.5 rounded-xl shadow-xs self-start lg:self-auto shrink-0">
+            <a href="{{ route('admin.bookings', ['status' => 'all']) }}" class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition {{ $statusFilter === 'all' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                 All Trips
             </a>
-            <a href="{{ route('admin.bookings', ['status' => 'active']) }}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $statusFilter === 'active' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+            <a href="{{ route('admin.bookings', ['status' => 'active']) }}" class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition {{ $statusFilter === 'active' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                 Active
             </a>
-            <a href="{{ route('admin.bookings', ['status' => 'completed']) }}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $statusFilter === 'completed' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+            <a href="{{ route('admin.bookings', ['status' => 'completed']) }}" class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition {{ $statusFilter === 'completed' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                 Completed
             </a>
-            <a href="{{ route('admin.bookings', ['status' => 'cancelled']) }}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $statusFilter === 'cancelled' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+            <a href="{{ route('admin.bookings', ['status' => 'cancelled']) }}" class="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition {{ $statusFilter === 'cancelled' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                 Cancelled
             </a>
         </div>

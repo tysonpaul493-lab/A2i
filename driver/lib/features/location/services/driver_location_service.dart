@@ -161,7 +161,7 @@ class DriverLocationService {
                 distanceFilter: 3,
                 intervalDuration: const Duration(seconds: 4),
                 foregroundNotificationConfig: const ForegroundNotificationConfig(
-                  notificationTitle: 'LifeRoute Driver Online',
+                  notificationTitle: 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை - Driver Online',
                   notificationText:
                       'Live ambulance GPS tracking & emergency dispatch active.',
                   notificationChannelName: 'Ambulance Live GPS Tracking',

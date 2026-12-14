@@ -35,7 +35,7 @@ class AdminWebTest extends TestCase
     {
         $response = $this->get('/admin/login');
         $response->assertStatus(200);
-        $response->assertSee('LifeRoute Command Center');
+        $response->assertSee('ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை');
         $response->assertSee('Command Identifier / Email');
     }
 

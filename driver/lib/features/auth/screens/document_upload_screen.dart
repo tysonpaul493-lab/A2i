@@ -187,7 +187,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
         const SnackBar(
           backgroundColor: AppColors.statusGreen,
           content: Text(
-            'Registration & documents complete! Welcome to A2I Dispatch.',
+            'Registration & documents complete! Welcome to ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை.',
             style: TextStyle(color: Colors.white),
           ),
           duration: Duration(seconds: 4),

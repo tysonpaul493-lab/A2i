@@ -43,19 +43,19 @@ export const Login: React.FC = () => {
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-md w-full relative z-10">
+      <div className="max-w-lg w-full relative z-10">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-slate-200 shadow-md mb-3 overflow-hidden">
-            <img src="/app_logo.png" alt="All India Tamil Annai Trust Logo" className="w-full h-full object-cover" />
+          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-slate-200 shadow-md mb-3 overflow-hidden p-1">
+            <img src="/app_logo.png" alt="ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Logo" className="w-full h-full object-contain rounded-full" />
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
             ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை
           </h1>
-          <p className="text-xs sm:text-sm font-bold text-sky-600 mt-1 tracking-wide">
-            தமிழ்நாடு அவசர ஊர்தி ஓட்டுநர் கன்சோல்
+          <p className="text-xs sm:text-sm font-bold text-sky-600 mt-1.5 tracking-wide">
+            தமிழ்நாடு அவசர ஊர்தி கட்டுப்பாட்டு மையம்
           </p>
-          <div className="inline-block mt-2.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] text-slate-500 font-medium shadow-xs">
+          <div className="inline-block mt-2.5 px-3.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] text-slate-500 font-medium shadow-xs">
             Restricted Access • Authorized Dispatch Personnel Only
           </div>
         </div>
@@ -83,7 +83,7 @@ export const Login: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={mfaRequired}
                   className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 disabled:opacity-50"
-                  placeholder="staff.admin@liferoute.org"
+                  placeholder="admin@ambulance.gov"
                 />
               </div>
             </div>
@@ -143,7 +143,7 @@ export const Login: React.FC = () => {
 
         {/* Security Disclaimers */}
         <div className="mt-5 text-center text-xs text-slate-500 space-y-1">
-          <p>Protected by LifeRoute Central Hospital Security Gateway.</p>
+          <p>Protected by ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Central Security Gateway.</p>
           <p>All administrative and dispatch sessions are encrypted and audited.</p>
         </div>
       </div>

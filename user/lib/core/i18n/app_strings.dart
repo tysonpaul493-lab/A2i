@@ -6,7 +6,7 @@ class AppStrings {
 
   static final Map<String, Map<String, String>> _localizedValues = {
     'en': {
-      'appName': 'All India Tamil Annai Trust Ambulance',
+      'appName': 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
       'bookAmbulance': 'BOOK AN AMBULANCE',
       'sos': 'Book Ambulance',
       'holdForEmergency': 'TAP FOR INSTANT DISPATCH',

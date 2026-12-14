@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.liferoute" "\0"
-            VALUE "FileDescription", "emergency_user" "\0"
+            VALUE "CompanyName", "ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை" "\0"
+            VALUE "FileDescription", "ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "emergency_user" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.liferoute. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை. All rights reserved." "\0"
             VALUE "OriginalFilename", "emergency_user.exe" "\0"
-            VALUE "ProductName", "emergency_user" "\0"
+            VALUE "ProductName", "ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

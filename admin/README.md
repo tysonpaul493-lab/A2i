@@ -10,7 +10,7 @@ LifeRoute Admin is a high-availability emergency dispatch management system feat
 
 ## Tech Stack
 - **Frontend**: React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons, Leaflet / OpenStreetMap.
-- **Backend**: Laravel 11 / PHP 8.2+, MySQL / MariaDB, Laravel WebSockets / Reverb.
+- **Backend**: Laravel 12 / PHP 8.2, MySQL / MariaDB, Laravel WebSockets / Reverb.
 - **Cloud Tunneling**: Cloudflare Tunnel for secure HTTPS / WSS communication without localhost limitations.
 
 ## Credentials

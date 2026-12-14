@@ -35,7 +35,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
     <application
-        android:label="A2I"
+        android:label="ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

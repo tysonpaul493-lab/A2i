@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>A2I</string>
+	<string>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>A2I</string>
+	<string>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -61,17 +61,17 @@
 	</array>
 	<!-- Location Permissions for Live Ambulance Dispatch & Routing -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>LifeRoute Driver needs your location to navigate to patient pickup locations and emergency hospitals.</string>
+	<string>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை needs your location to navigate to patient pickup locations and emergency hospitals.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>LifeRoute Driver requires background location access to broadcast your ambulance position to dispatchers and waiting patients during active emergency trips.</string>
+	<string>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை requires background location access to broadcast your ambulance position to dispatchers and waiting patients during active emergency trips.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Continuous location access is essential for real-time ambulance dispatch tracking during emergency operations.</string>
 	
 	<!-- Camera & Photo Library for Driver & Vehicle Document Uploads -->
 	<key>NSCameraUsageDescription</key>
-	<string>LifeRoute Driver needs camera access to capture driving license, vehicle registration, and ambulance permit documents.</string>
+	<string>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை needs camera access to capture driving license, vehicle registration, and ambulance permit documents.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>LifeRoute Driver needs photo library access to upload driver verification certificates and permits.</string>
+	<string>ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை needs photo library access to upload driver verification certificates and permits.</string>
 
 	<!-- Background Modes -->
 	<key>UIBackgroundModes</key>

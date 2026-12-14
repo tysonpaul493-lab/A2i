@@ -119,7 +119,7 @@ export const UsersPage: React.FC = () => {
       {/* Search Bar */}
       <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center text-xs shadow-xs w-full max-w-full">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Search citizen by name, verified SIM mobile (+91), or email address..."

@@ -81,7 +81,7 @@ class A2IApp extends ConsumerWidget {
     final authState = ref.watch(authProvider);
 
     return MaterialApp(
-      title: 'A2I',
+      title: 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       locale: Locale(authState.selectedLocale),

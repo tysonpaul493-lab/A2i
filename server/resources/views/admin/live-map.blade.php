@@ -6,27 +6,27 @@
 <div class="space-y-4">
 
     <!-- Header bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-slate-200">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-3">
-                Live Regional Fleet &amp; Emergency Map
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 flex flex-wrap items-center gap-3">
+                <span>Live Regional Fleet &amp; Emergency Map</span>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
                     {{ $drivers->where('is_online', true)->count() }} Online Ambulances
                 </span>
             </h1>
-            <p class="text-xs text-slate-500">Live GPS tracking of emergency responders, hospital trauma hubs, and emergency pickup points.</p>
+            <p class="text-xs text-slate-500 mt-1">Live GPS tracking of emergency responders, hospital trauma hubs, and emergency pickup points.</p>
         </div>
 
-        <div class="flex items-center space-x-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Available
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs whitespace-nowrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span> Available
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> On Duty / En Route
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs whitespace-nowrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span> On Duty / En Route
             </span>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">
-                <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Emergency Incident
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs whitespace-nowrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-600 shrink-0"></span> Emergency Incident
             </span>
         </div>
     </div>
@@ -60,7 +60,7 @@
         // OpenStreetMap Light Tiles (Clinical Clean Look)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors | LifeRoute Command'
+            attribution: '&copy; OpenStreetMap contributors | ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை'
         }).addTo(map);
 
         const ambulanceData = @json($drivers);

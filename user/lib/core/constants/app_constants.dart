@@ -217,7 +217,7 @@ class AppConstants {
     return 'http://$host:8000/api';
   }
 
-  static const String appName = 'A2I';
+  static const String appName = 'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை';
   static const String appVersion = '1.0.0';
 
   // Emergency Hotlines (Prompt requirement: 108 India)

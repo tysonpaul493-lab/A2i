@@ -393,7 +393,7 @@ class BookingNotifier extends StateNotifier<BookingState> {
         NotificationService.showEmergencyNotification(
           id: notifId + 5,
           title: '✅ Emergency Trip Completed',
-          body: 'Patient safely admitted. Thank you for using A2I Emergency Service.',
+          body: 'Patient safely admitted. Thank you for using ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Emergency Service.',
           payload: booking.id,
         );
         break;

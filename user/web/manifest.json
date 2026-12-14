@@ -1,11 +1,11 @@
 {
-    "name": "A2I",
-    "short_name": "A2I",
+    "name": "ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை",
+    "short_name": "ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#DC2626",
     "theme_color": "#DC2626",
-    "description": "A2I Emergency Medical Response and Ambulance Booking",
+    "description": "ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை - Emergency Medical Response and Ambulance Booking",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

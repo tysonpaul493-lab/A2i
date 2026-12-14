@@ -1050,7 +1050,7 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen>
                                     ),
                                     SizedBox(width: 4),
                                     Text(
-                                      'A2I Live Map',
+                                      'ஆல் இந்தியா தமிழ் அன்னை அறக்கட்டளை Live Map',
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,

@@ -49,7 +49,7 @@ export const Reports: React.FC = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ stats, bookings }, null, 2));
     const dlAnchorElem = document.createElement('a');
     dlAnchorElem.setAttribute('href', dataStr);
-    dlAnchorElem.setAttribute('download', `liferoute_emergency_report_${new Date().toISOString().slice(0, 10)}.json`);
+    dlAnchorElem.setAttribute('download', `emergency_report_${new Date().toISOString().slice(0, 10)}.json`);
     dlAnchorElem.click();
   };
 
@@ -69,7 +69,7 @@ export const Reports: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `liferoute_trips_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `trips_report_${new Date().toISOString().slice(0, 10)}.csv`);
     link.click();
   };
 
